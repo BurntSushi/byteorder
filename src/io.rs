@@ -24,6 +24,14 @@ use crate::ByteOrder;
 /// assert_eq!(768, rdr.read_u16::<BigEndian>().unwrap());
 /// ```
 ///
+/// # Errors
+///
+/// As with [`Read::read_exact`], the number of bytes consumed on error is
+/// unspecified. For example, if only one byte remains and `read_u16` returns
+/// `UnexpectedEof`, a subsequent `read_u8` cannot be relied on to recover
+/// that byte. The failed read may already have consumed it.
+///
+/// [`Read::read_exact`]: https://doc.rust-lang.org/std/io/trait.Read.html#method.read_exact
 /// [`BigEndian`]: enum.BigEndian.html
 /// [`LittleEndian`]: enum.LittleEndian.html
 /// [`Read`]: https://doc.rust-lang.org/std/io/trait.Read.html
