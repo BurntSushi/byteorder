@@ -1545,7 +1545,7 @@ pub trait ByteOrder:
     ///
     /// # Panics
     ///
-    /// Panics when `src.len() != 8*dst.len()`.
+    /// Panics when `dst.len() != 8*src.len()`.
     ///
     /// # Examples
     ///
@@ -1563,10 +1563,23 @@ pub trait ByteOrder:
     /// assert_eq!(numbers_given, numbers_got);
     /// ```
     fn write_f64_into(src: &[f64], dst: &mut [u8]) {
-        let src = unsafe {
-            slice::from_raw_parts(src.as_ptr() as *const u64, src.len())
-        };
-        Self::write_u64_into(src, dst);
+        #[cfg(not(target_os = "aix"))]
+        {
+            let src = unsafe {
+                const _: () = assert!(align_of::<u64>() <= align_of::<f64>());
+                slice::from_raw_parts(src.as_ptr() as *const u64, src.len())
+            };
+            Self::write_u64_into(src, dst);
+        }
+        #[cfg(target_os = "aix")]
+        {
+            // On AIX, `f64` may be less aligned than `u64`, so we cannot safely
+            // reinterpret `src` as `&[u64]`.
+            assert_eq!(src.len() * 8, dst.len());
+            for (&s, d) in src.iter().zip(dst.chunks_exact_mut(8)) {
+                Self::write_f64(d, s);
+            }
+        }
     }
 
     /// Converts the given slice of unsigned 16 bit integers to a particular
